@@ -55,7 +55,7 @@ gilrs = { version = "0.11", features = ["serde-serialize"] }
 hound = "3.5"
 image.workspace = true
 jiff = "1.0"
-parking_lot = "0.12"
+parking_lot = "0.13"
 profiling = { version = "1.0", default-features = false }
 ringbuf = "0.5"
 serde.workspace = true
