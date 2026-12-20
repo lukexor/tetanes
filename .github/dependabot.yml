@@ -12,3 +12,26 @@ updates:
       ci-dependencies:
         patterns:
           - "*"
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    assignees:
+      - "lukexor"
+    open-pull-requests-limit: 5
+    # Patch and minor bumps arrive together in one PR. Each major bump gets its own PR, since
+    # those are the ones that need code changes.
+    groups:
+      cargo-minor:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # gilrs and sysinfo conflict over objc2-core-foundation.
+      - dependency-name: "gilrs"
+      - dependency-name: "sysinfo"
+      # accesskit is blocked by egui upgrading it.
+      - dependency-name: "accesskit"
+      - dependency-name: "accesskit_winit"
+      # criterion is blocked by pprof upgrading it.
+      - dependency-name: "criterion"
