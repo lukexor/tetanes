@@ -50,7 +50,7 @@ egui_extras = { workspace = true, default-features = false, features = [
   "image",
   "serde",
 ] }
-egui_plot = "0.36"
+egui_plot = "0.39"
 gilrs = { version = "0.11", features = ["serde-serialize"] }
 hound = "3.5"
 image.workspace = true
@@ -72,8 +72,8 @@ wgpu = "31.0"
 winit = { version = "0.30", features = ["serde"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-accesskit = "0.24"
-accesskit_winit = "0.33"
+accesskit = "0.25"
+accesskit_winit = "0.34"
 arboard = { version = "3.4", default-features = false, features = [
   "wayland-data-control",
   "windows-sys",

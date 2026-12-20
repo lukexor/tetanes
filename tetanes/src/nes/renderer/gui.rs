@@ -36,7 +36,9 @@ use egui::{
     ViewportClass, ViewportId, Visuals,
     containers::menu::{MenuConfig, SubMenuButton},
     hex_color, include_image,
-    style::{HandleShape, Selection, TextCursorStyle, WidgetVisuals},
+    style::{
+        CodeVisuals, GridStyle, HandleShape, Selection, TableStyle, TextCursorStyle, WidgetVisuals,
+    },
 };
 use egui_plot::{
     Corner, HLine, HoverPosition, Legend, Line, LineStyle, Plot, PlotBounds, PlotPoint, PlotPoints,
@@ -1454,7 +1456,7 @@ impl Gui {
             // The panel above fills `ui`, so anything laid out after it in `ui` lands below the
             // window and is clipped. The status overlays float in an `Area` over the panel instead.
             let panel_rect = panel.response.rect;
-            Area::new(ui.id().with("nes_frame_overlay"))
+            Area::new(ui.scope_id().with("nes_frame_overlay"))
                 .order(Order::Middle)
                 .fixed_pos(panel_rect.min)
                 .constrain_to(panel_rect)
@@ -2021,7 +2023,10 @@ impl Gui {
             hyperlink_color: hex_color!("#36a3d9"),
             faint_bg_color: Color32::from_additive_luminance(5), // visible, but barely so
             extreme_bg_color: hex_color!("#091015"),             // e.g. TextEdit background
-            code_bg_color: hex_color!("#253340"),
+            code: CodeVisuals {
+                bg_color: hex_color!("#253340"),
+                ..CodeVisuals::dark()
+            },
             warn_fg_color: hex_color!("#e7c547"),
             error_fg_color: hex_color!("#ff3333"),
             window_corner_radius: CornerRadius::ZERO,
@@ -2034,7 +2039,14 @@ impl Gui {
                 stroke: Stroke::new(1f32, hex_color!("#95e6cb")),
                 ..Default::default()
             },
-            striped: true,
+            grid: GridStyle {
+                striped: true,
+                ..Default::default()
+            },
+            table: TableStyle {
+                striped: true,
+                ..Default::default()
+            },
             handle_shape: HandleShape::Rect { aspect_ratio: 1.25 },
             ..Default::default()
         }
@@ -2092,7 +2104,10 @@ impl Gui {
             hyperlink_color: hex_color!("#36a3d9"),
             faint_bg_color: Color32::from_additive_luminance(5), // visible, but barely so
             extreme_bg_color: hex_color!("#e6e1cf"),             // e.g. TextEdit background
-            code_bg_color: hex_color!("#fafafa"),
+            code: CodeVisuals {
+                bg_color: hex_color!("#fafafa"),
+                ..CodeVisuals::light()
+            },
             warn_fg_color: hex_color!("#e7c547"),
             error_fg_color: hex_color!("#ff3333"),
             window_fill: hex_color!("#f0eee4"),

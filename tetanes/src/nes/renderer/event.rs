@@ -316,13 +316,11 @@ impl Renderer {
                     consumed: false,
                 }
             }
-            WindowEvent::DroppedFile(path) => {
+            // The dropped file isn't passed to egui. No UI reads it, and `nes::event` loads a
+            // dropped ROM straight from the winit event.
+            WindowEvent::DroppedFile(_) => {
                 if let Some(viewport) = viewports.get_mut(&viewport_id) {
                     viewport.raw_input.hovered_files.clear();
-                    viewport.raw_input.dropped_files.push(egui::DroppedFile {
-                        path: Some(path.clone()),
-                        ..Default::default()
-                    });
                 }
                 Response {
                     repaint: true,
@@ -338,15 +336,22 @@ impl Renderer {
                 let super_ = state.super_key();
 
                 if let Some(viewport) = viewports.get_mut(&viewport_id) {
-                    viewport.raw_input.modifiers.alt = alt;
-                    viewport.raw_input.modifiers.ctrl = ctrl;
-                    viewport.raw_input.modifiers.shift = shift;
-                    viewport.raw_input.modifiers.mac_cmd = cfg!(target_os = "macos") && super_;
-                    viewport.raw_input.modifiers.command = if cfg!(target_os = "macos") {
-                        super_
-                    } else {
-                        ctrl
+                    let modifiers = egui::Modifiers {
+                        alt,
+                        ctrl,
+                        shift,
+                        mac_cmd: cfg!(target_os = "macos") && super_,
+                        command: if cfg!(target_os = "macos") {
+                            super_
+                        } else {
+                            ctrl
+                        },
                     };
+                    viewport.modifiers = modifiers;
+                    viewport
+                        .raw_input
+                        .events
+                        .push(egui::Event::ModifiersChanged(modifiers));
                 }
 
                 Response {
@@ -435,7 +440,7 @@ impl Renderer {
                 pos,
                 button,
                 pressed,
-                modifiers: viewport.raw_input.modifiers,
+                modifiers: viewport.modifiers,
             });
         }
     }
@@ -531,7 +536,7 @@ impl Renderer {
     }
 
     fn on_mouse_wheel(viewport: &mut Viewport, pixels_per_point: f32, delta: MouseScrollDelta) {
-        let modifiers = viewport.raw_input.modifiers;
+        let modifiers = viewport.modifiers;
         let (unit, delta) = match delta {
             MouseScrollDelta::LineDelta(x, y) => (egui::MouseWheelUnit::Line, egui::vec2(x, y)),
             MouseScrollDelta::PixelDelta(PhysicalPosition { x, y }) => (
@@ -543,6 +548,7 @@ impl Renderer {
             unit,
             delta,
             phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
             modifiers,
         });
     }
@@ -586,7 +592,7 @@ impl Renderer {
             physical_key
         );
 
-        let modifiers = viewport.raw_input.modifiers;
+        let modifiers = viewport.modifiers;
         if let Some(logical_key) = logical_key {
             if pressed {
                 if is_cut_command(modifiers, logical_key) {

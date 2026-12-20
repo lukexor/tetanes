@@ -2709,8 +2709,8 @@ impl State {
 
         // Interacted with before it is painted, so hovering the gutter can light it up. A row
         // whose gutter has no breakpoint would otherwise give no sign of being clickable.
-        let gutter_response =
-            addr.map(|addr| ui.interact(gutter, ui.id().with(("gutter", addr)), Sense::click()));
+        let gutter_response = addr
+            .map(|addr| ui.interact(gutter, ui.scope_id().with(("gutter", addr)), Sense::click()));
         let painter = ui.painter();
         painter.rect_filled(
             gutter,
@@ -2756,8 +2756,11 @@ impl State {
             return (response, None);
         }
         let (Some(addr), Some(disasm)) = (addr, instruction) else {
-            let row_response =
-                ui.interact(text, ui.id().with(("block", row.addr())), Sense::click());
+            let row_response = ui.interact(
+                text,
+                ui.scope_id().with(("block", row.addr())),
+                Sense::click(),
+            );
             let selected = row_response
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .clicked()
@@ -2824,7 +2827,7 @@ impl State {
             }
         });
 
-        let row_response = ui.interact(text, ui.id().with(("row", addr)), Sense::click());
+        let row_response = ui.interact(text, ui.scope_id().with(("row", addr)), Sense::click());
         if row_response.clicked() {
             action = Some(RowAction::Select(addr));
         }
@@ -3115,7 +3118,8 @@ impl State {
                         egui::StrokeKind::Inside,
                     );
                 }
-                let response = ui.interact(rect, ui.id().with(("memory", base)), Sense::click());
+                let response =
+                    ui.interact(rect, ui.scope_id().with(("memory", base)), Sense::click());
                 if let Some(pos) = response
                     .interact_pointer_pos()
                     .filter(|_| response.clicked())

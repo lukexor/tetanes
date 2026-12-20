@@ -74,6 +74,19 @@ pub struct State {
     pub(crate) focused: Option<ViewportId>,
     pointer_touch_id: Option<u64>,
     pub(crate) start_time: Instant,
+    // Texture changes egui has handed out but the GPU hasn't received yet. Every viewport shares
+    // one set of textures (the font atlas among them), so a delta from a frame that isn't painted,
+    // because its window doesn't exist yet or because it only gathered input, waits here for the
+    // next paint rather than being lost.
+    pub(crate) pending_textures: egui::TexturesDelta,
+}
+
+impl Drop for State {
+    fn drop(&mut self) {
+        // `TexturesDelta` asserts in debug builds that it is empty when dropped. Changes still
+        // pending at shutdown have nothing left to upload to.
+        self.pending_textures.clear();
+    }
 }
 
 impl std::fmt::Debug for State {
@@ -100,6 +113,9 @@ pub struct Viewport {
     pub(crate) occluded: bool,
     cursor_icon: Option<egui::CursorIcon>,
     cursor_pos: Option<egui::Pos2>,
+    // egui learns of modifier changes through `Event::ModifiersChanged`, but the pointer, wheel and
+    // key events each carry the state too, so the latest one is kept here.
+    modifiers: egui::Modifiers,
     pub(crate) clipboard: Clipboard,
 }
 
@@ -262,6 +278,7 @@ impl Renderer {
             focused: None,
             pointer_touch_id: None,
             start_time: Instant::now(),
+            pending_textures: egui::TexturesDelta::default(),
         };
 
         Ok(Self {
@@ -823,7 +840,7 @@ impl Renderer {
                         viewport.clipboard.set(copied_text);
                     }
                 }
-                OutputCommand::CopyImage(_) => (),
+                OutputCommand::CopyImage(_) | OutputCommand::TextSelectionSettled(_) => (),
             }
         }
     }
@@ -1176,8 +1193,11 @@ impl Renderer {
             let State {
                 viewports,
                 viewport_from_window,
+                pending_textures,
                 ..
             } = &mut *self.state.borrow_mut();
+
+            pending_textures.append(output.textures_delta);
 
             let Some(viewport) = viewports.get_mut(&viewport_id) else {
                 return Ok(());
@@ -1207,7 +1227,7 @@ impl Renderer {
                 inner_size,
                 output.pixels_per_point,
                 &clipped_primitives,
-                &output.textures_delta,
+                pending_textures,
             );
 
             if std::mem::take(&mut self.first_frame) {
@@ -1410,16 +1430,18 @@ mod tests {
     #[test]
     fn gui_memory_round_trips() {
         let ctx = egui::Context::default();
-        let id = egui::Id::new("tetanes-test");
-        let window = egui::Id::new("window");
+        let id = egui::Id::unique("tetanes-test");
+        let window = egui::Id::unique("window");
         // A window's area is recorded once a frame has laid it out.
         for _ in 0..2 {
-            let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ctx.run_ui(egui::RawInput::default(), |ui| {
                 egui::Window::new("window")
                     .id(window)
                     .show(ui.ctx(), |ui| ui.label("contents"));
                 ui.ctx().data_mut(|data| data.insert_persisted(id, 42u32));
-            });
+            })
+            .textures_delta
+            .clear();
         }
 
         let data = ctx.memory(fs::encode_value).expect("serializes");
