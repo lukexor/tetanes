@@ -87,7 +87,7 @@ reqwest = { version = "0.13", default-features = false, features = [
   "rustls",
   "blocking",
 ] }
-rfd = "0.17"
+rfd = "0.18"
 semver = "1"
 sysinfo = { version = "0.39", default-features = false, features = [
   "system",
