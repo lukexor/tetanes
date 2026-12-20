@@ -150,7 +150,7 @@ jobs:
     if: |
       always() && contains(needs.*.result, 'success')
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
           merge-multiple: true
@@ -237,15 +237,17 @@ jobs:
   update-tetanes-web:
     name: Update TetaNES Web
     needs: build-web
+    # Pushes to another of the owner's repositories with the owner's token.
+    if: ${{ github.repository_owner == 'lukexor' }}
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: "lukexor/lukeworks"
           token: ${{ secrets.TETANES_RELEASE_TOKEN }}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
           pattern: "wasm32-unknown-unknown-artifacts"
@@ -261,7 +263,7 @@ jobs:
           tar -xzf artifacts/*.tar.gz -C public/tetanes-web/
           VERSION=${RELEASE_TAG#"tetanes-v"}
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-      - uses: stefanzweifel/git-auto-commit-action@v7
+      - uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           # The directory rather than a glob: the js and wasm carry a content hash in their names,
           # so each build renames them, and `git add` stages the deletions only for a pathspec
@@ -271,15 +273,17 @@ jobs:
   update-homebrew-formula:
     name: Update Homebrew Formula
     needs: build-macos
+    # Pushes to another of the owner's repositories with the owner's token.
+    if: ${{ github.repository_owner == 'lukexor' }}
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: "lukexor/homebrew-formulae"
           token: ${{ secrets.TETANES_RELEASE_TOKEN }}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
           pattern: "*-apple-darwin-artifacts"
@@ -295,7 +299,7 @@ jobs:
             sed "s/%aarch64_SHA%/${aarch64_SHA}/g" \
             > Casks/tetanes.rb
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-      - uses: stefanzweifel/git-auto-commit-action@v7
+      - uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           file_pattern: "*.rb"
           commit_message: Version Bump v${{ steps.commit.outputs.version }}

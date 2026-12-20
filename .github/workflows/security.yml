@@ -20,5 +20,35 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-      - uses: EmbarkStudios/cargo-deny-action@v2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+
+  # Most RustSec advisories are fixed by a semver-compatible release, and many never get a GitHub
+  # advisory, so Dependabot never opens a PR for them. This job tries `cargo update` and opens a
+  # PR when that clears the audit. It fails, and the failure email is sent, only when the fix needs
+  # a person.
+  fix:
+    name: Open Lockfile Fix PR
+    needs: audit
+    if: ${{ failure() && github.event_name != 'pull_request' && github.repository_owner == 'lukexor' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo update
+      - name: Check advisories after update
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check advisories
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          # A PR opened with the default token does not trigger CI.
+          token: ${{ secrets.RELEASE_PLZ_TOKEN }}
+          branch: security/cargo-update
+          delete-branch: true
+          commit-message: "fix(deps): update Cargo.lock to clear security advisories"
+          title: "fix(deps): update Cargo.lock to clear security advisories"
+          body: |
+            The scheduled security audit failed, and `cargo update` clears it.
+
+            See the [audit run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for the advisories.
+          assignees: lukexor
