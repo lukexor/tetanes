@@ -365,8 +365,15 @@ pub mod renderer {
         });
 
         let State {
-            viewports, focused, ..
+            viewports,
+            focused,
+            pending_textures,
+            ..
         } = &mut *state.borrow_mut();
+
+        // This frame only collects clipboard commands and is never painted, so its texture
+        // changes go to the next frame that is.
+        pending_textures.append(std::mem::take(&mut output.textures_delta));
 
         let Some(viewport) = focused.and_then(|id| viewports.get_mut(&id)) else {
             return Response::default();

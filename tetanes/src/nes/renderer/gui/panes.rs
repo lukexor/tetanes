@@ -91,7 +91,7 @@ impl Column {
 
     /// The id the column is keyed by inside `window`, which keeps two windows' columns apart.
     fn scoped_id(self, window: &str) -> egui::Id {
-        egui::Id::new(window).with(self.id())
+        egui::Id::unique(window).with(self.id())
     }
 }
 
@@ -99,7 +99,7 @@ impl Column {
 pub fn reset_layout<P: Pane>(ctx: &Context, window: &str) {
     ctx.data_mut(|data| {
         for pane in P::ALL {
-            data.remove::<PanelState>(egui::Id::new(window).with(pane.id()));
+            data.remove::<PanelState>(egui::Id::unique(window).with(pane.id()));
         }
         for column in Column::ALL {
             data.remove::<PanelState>(column.scoped_id(window));
@@ -211,7 +211,7 @@ fn column<P: Pane>(
     let size = panes.size;
     let tile = |ui: &mut Ui, panes: &mut Panes<'_, P>| {
         for pane in &sized {
-            let close = Panel::top(egui::Id::new(window).with(pane.id()))
+            let close = Panel::top(egui::Id::unique(window).with(pane.id()))
                 .resizable(true)
                 .default_size(size(*pane))
                 .show(ui, |ui| heading(ui, *pane, panes.body))

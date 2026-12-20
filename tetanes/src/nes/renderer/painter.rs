@@ -124,13 +124,17 @@ impl Painter {
         Ok(())
     }
 
+    /// Draws `clipped_primitives` to the surface of `viewport_id`.
+    ///
+    /// The texture changes in `textures_delta` are removed as they are applied. Whatever a frame
+    /// that can't paint leaves behind is applied by the next one.
     pub fn paint(
         &mut self,
         viewport_id: ViewportId,
         target_size: PhysicalSize<u32>,
         pixels_per_point: f32,
         clipped_primitives: &[epaint::ClippedPrimitive],
-        textures_delta: &epaint::textures::TexturesDelta,
+        textures_delta: &mut epaint::textures::TexturesDelta,
     ) {
         let Some(render_state) = &mut self.render_state else {
             return;
@@ -167,8 +171,11 @@ impl Painter {
             pixels_per_point,
         };
 
-        for (id, image_delta) in &textures_delta.set {
-            render_state.update_texture(*id, image_delta);
+        // A texture's deltas are queued oldest first and each patches the result of the one before.
+        for (id, image_deltas) in textures_delta.set.drain() {
+            for image_delta in &image_deltas {
+                render_state.update_texture(id, image_delta);
+            }
         }
         render_state.update_buffers(clipped_primitives, &screen_descriptor);
 
@@ -215,8 +222,8 @@ impl Painter {
             render_state.render(&mut render_pass, clipped_primitives, &screen_descriptor);
         }
 
-        for id in &textures_delta.free {
-            render_state.textures.remove(id);
+        for id in textures_delta.free.drain() {
+            render_state.textures.remove(&id);
         }
 
         render_state.queue.submit(iter::once(encoder.finish()));
@@ -644,13 +651,13 @@ impl RenderState {
             epaint::ImageData::Color(image) => {
                 assert_eq!(
                     width as usize * height as usize,
-                    image.pixels.len(),
+                    image.pixels().len(),
                     "Mismatch between texture size and texel count"
                 );
-                Cow::Borrowed(&image.pixels)
+                image.pixels()
             }
         };
-        let data_bytes: &[u8] = bytemuck::cast_slice(data_color32.as_slice());
+        let data_bytes: &[u8] = bytemuck::cast_slice(data_color32);
 
         let queue_write_data_to_texture = |texture, origin| {
             self.queue.write_texture(
