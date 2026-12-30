@@ -22,6 +22,11 @@ env:
   CARGO_PROFILE_TEST_DEBUG: 0
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  # release-plz runs cargo-semver-checks, which reads rustdoc JSON and lags nightly's format bumps.
+  # cargo-semver-checks 0.52 reads up to format v61, and v62 landed in nightly-2026-12-25. Move
+  # this forward once a release reads the newer format. `RUSTUP_TOOLCHAIN` is needed because
+  # `rust-toolchain.toml` otherwise wins over the toolchain installed below.
+  RUSTUP_TOOLCHAIN: nightly-2026-12-23
 
 jobs:
   release-pr:
@@ -36,7 +41,7 @@ jobs:
           token: ${{ secrets.RELEASE_PLZ_TOKEN }}
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
-          toolchain: nightly
+          toolchain: ${{ env.RUSTUP_TOOLCHAIN }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: |
           sudo apt update
