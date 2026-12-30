@@ -61,6 +61,10 @@ env:
   CARGO_PROFILE_TEST_DEBUG: 0
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  # Strips the runner's absolute paths from shipped binaries. Set here rather than in
+  # `Cargo.toml` because cargo before 1.101 rejects `trim-paths`, and the 1.88 MSRV jobs read the
+  # manifest. The `libretro` profile inherits it from `release`.
+  CARGO_PROFILE_RELEASE_TRIM_PATHS: object
 
 jobs:
   build:
