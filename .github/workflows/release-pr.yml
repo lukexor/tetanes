@@ -41,14 +41,14 @@ jobs:
       - run: |
           sudo apt update
           sudo apt install -y libudev-dev libasound2-dev
-      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+      - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           tool: cargo-nextest
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: |
           cargo nextest run --locked -p tetanes-core --all-features --profile ci
       - name: Run release-plz
-        uses: MarcoIeni/release-plz-action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        uses: MarcoIeni/release-plz-action@657f8e1af14ddd2a742c9aa156dcf4074329f273 # v0.5.150
         env:
           # Required to trigger post-release workflows
           GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
